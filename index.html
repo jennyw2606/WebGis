@@ -41,8 +41,16 @@
   .legend{display:flex;gap:2px;margin-top:6px}
   .legend i{flex:1;height:10px}
   .legend-l{display:flex;justify-content:space-between;color:var(--muted);font-size:11px}
-  .rsicon{background:#b91c1c;color:#fff;font-weight:700;width:22px;height:22px;line-height:22px;text-align:center;border-radius:5px;border:2px solid #fff;box-shadow:0 0 0 1px #0004}
+  .rsicon{width:28px;height:28px;border-radius:50%;background:#b91c1c;border:3px solid #fff;box-shadow:0 0 0 1px #0006,0 2px 4px #0004;display:flex;align-items:center;justify-content:center}
+  .rsicon svg{width:16px;height:16px;fill:#fff}
   .rsicon.luar{background:#6b7280}
+  .pkmicon{width:12px;height:12px;background:#1e3a8a;border:2px solid #fff;transform:rotate(45deg);box-shadow:0 0 0 1px #0006}
+  .klik{width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#f59e0b;border:3px solid #fff;box-shadow:0 0 0 1px #0006}
+  .sym{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:12.5px}
+  .sym .s{width:30px;display:flex;justify-content:center;flex:none}
+  .sym .s .rsicon{width:22px;height:22px;border-width:2px}
+  .sym .s .rsicon svg{width:12px;height:12px}
+  .sym .o{width:22px;height:12px;border:1px solid #c2410c;background:#fb923c33;flex:none;margin:0 4px}
   #status{min-height:18px;margin-top:6px;font-size:12px}
   @media (max-width:800px){
     #app{flex-direction:column;height:auto}
@@ -79,9 +87,17 @@
     <label class="row"><input type="checkbox" id="lPkm" checked> Puskesmas</label>
     <label class="row"><input type="checkbox" id="lLuar"> Hitung juga RS di luar Kab. Pati (Kudus, Jepara)</label>
 
-    <h2>Terjangkau per kecamatan</h2>
+    <h2>Warna kecamatan = % luas yang terjangkau IGD</h2>
     <div class="legend" id="legend"></div>
-    <div class="legend-l"><span>0%</span><span>100%</span></div>
+    <div class="legend-l"><span>0% (sedikit)</span><span>100% (banyak)</span></div>
+    <p class="note" style="margin:4px 0 0">Warna <b>pucat</b> = hanya sebagian kecil kecamatan yang terjangkau. Warna <b>gelap</b> = sebagian besar terjangkau.</p>
+
+    <h2>Keterangan simbol</h2>
+    <div class="sym"><span class="s"><div class="rsicon"><svg viewBox="0 0 24 24"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z"/></svg></div></span> Rumah sakit dengan IGD</div>
+    <div class="sym"><span class="s"><div class="pkmicon"></div></span> Puskesmas (tidak ikut hitungan IGD)</div>
+    <div class="sym"><span class="o"></span> Area oranye: bisa dicapai dari RS dalam waktu terpilih</div>
+    <div class="sym"><span class="s"><div class="rsicon luar"><svg viewBox="0 0 24 24"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z"/></svg></div></span> RS di luar kabupaten (pembanding)</div>
+    <div class="sym"><span class="s"><div class="klik" style="width:16px;height:16px"></div></span> Titik yang kamu klik (fitur rute)</div>
     <table id="tbl" style="margin-top:8px"></table>
 
     <h2>Isokron &amp; rute (OpenRouteService)</h2>
