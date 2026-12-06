@@ -47,11 +47,11 @@
   for (const f of faskes) {
     const ll = [f.coord[1], f.coord[0]];
     if (f.igd) {
-      const m = L.marker(ll, { icon: L.divIcon({ className: "", html: '<div class="rsicon' + (f.luar ? " luar" : "") + '">H</div>', iconSize: [22, 22], iconAnchor: [11, 11] }) });
+      const m = L.marker(ll, { icon: L.divIcon({ className: "", html: '<div class="rsicon' + (f.luar ? " luar" : "") + '"><svg viewBox="0 0 24 24"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z"/></svg></div>', iconSize: [28, 28], iconAnchor: [14, 14] }) });
       m.bindPopup(popupFaskes(f));
       (f.luar ? luarLayer : rsLayer).addLayer(m);
     } else {
-      L.circleMarker(ll, { radius: 5, color: "#fff", weight: 1.5, fillColor: "#1d4ed8", fillOpacity: 1, bubblingMouseEvents: false })
+      L.marker(ll, { icon: L.divIcon({ className: "", html: '<div class="pkmicon"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }) })
         .bindPopup(popupFaskes(f)).addTo(pkmLayer);
     }
   }
@@ -97,7 +97,7 @@
     kecLayer.eachLayer((l) => {
       const r = byKec[l.feature.properties.kecamatan];
       l.setStyle({ fillColor: colorFor(r.persen) });
-      l.bindTooltip(esc(r.nama) + ": " + r.persen.toFixed(0) + "% wilayah terjangkau ≤ " + state.menit + " menit", { sticky: true });
+      l.bindTooltip(esc(r.nama) + ": " + r.persen.toFixed(0) + "% luas kecamatan terjangkau IGD ≤ " + state.menit + " menit", { sticky: true });
     });
 
     const tbl = $("tbl"); tbl.innerHTML = "";
@@ -206,7 +206,7 @@
     state.busy = true; routeLayer.clearLayers();
     const cands = igdList.filter((f) => state.luar || !f.luar);
     const from = [e.latlng.lng, e.latlng.lat];
-    L.circleMarker(e.latlng, { radius: 6, color: "#fff", weight: 2, fillColor: "#0f766e", fillOpacity: 1 }).addTo(routeLayer);
+    L.marker(e.latlng, { icon: L.divIcon({ className: "", html: '<div class="klik"></div>', iconSize: [26, 26], iconAnchor: [4, 26] }) }).addTo(routeLayer);
     try {
       setStatus("Mencari IGD terdekat…");
       const m = await ors("/v2/matrix/driving-car", {
