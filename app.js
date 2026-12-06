@@ -35,11 +35,7 @@
   const byName = {};
   const kecLayer = L.geoJSON(D.kecamatan, {
     style: { color: "#44606a", weight: 1, fillColor: COLORS[0], fillOpacity: 0.75 },
-    onEachFeature: (f, layer) => {
-      byName[f.properties.kecamatan] = layer;
-      layer.on("mouseover", () => layer.setStyle({ weight: 2.5, color: "#0b3b40" }));
-      layer.on("mouseout", () => layer.setStyle({ weight: 1, color: "#44606a" }));
-    },
+    onEachFeature: (f, layer) => { byName[f.properties.kecamatan] = layer; },
   });
   const isoLayer = L.layerGroup();
   const rsLayer = L.layerGroup(), pkmLayer = L.layerGroup(), luarLayer = L.layerGroup();
@@ -52,7 +48,7 @@
   for (const f of faskes) {
     const ll = [f.coord[1], f.coord[0]];
     if (f.igd) {
-      const m = L.marker(ll, { icon: L.divIcon({ className: "", html: '<div class="rsicon' + (f.luar ? " luar" : "") + '"><svg viewBox="0 0 24 24"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z"/></svg></div>', iconSize: [30, 30], iconAnchor: [15, 15] }) });
+      const m = L.marker(ll, { icon: L.divIcon({ className: "", html: '<div class="rsicon' + (f.luar ? " luar" : "") + '"><svg viewBox="0 0 24 24"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z"/></svg></div>', iconSize: [28, 28], iconAnchor: [14, 14] }) });
       m.bindPopup(popupFaskes(f));
       (f.luar ? luarLayer : rsLayer).addLayer(m);
     } else {
@@ -120,28 +116,13 @@
     if (!$("lIso").checked) return;
     for (const i of state.iso) {
       if (i.menit !== state.menit || (i.luar && !state.luar)) continue;
-      L.geoJSON(i.geom, { style: { color: "#c2410c", weight: 0.8, fillColor: "#fb923c", fillOpacity: 0.12 }, interactive: false }).addTo(isoLayer);
+      L.geoJSON(i.geom, { style: { color: "#c2410c", weight: 1, fillColor: "#fb923c", fillOpacity: 0.14 }, interactive: false }).addTo(isoLayer);
     }
   }
   function toggle(layer, on) { if (on) layer.addTo(map); else map.removeLayer(layer); }
 
   // legenda
-  const leg = L.control({ position: "bottomleft" });
-  leg.onAdd = function () {
-    const d = L.DomUtil.create("div", "peta-leg");
-    const PLUS = '<svg viewBox="0 0 24 24"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z"/></svg>';
-    d.innerHTML = '<b class="t">% luas kecamatan yang terjangkau IGD</b>' +
-      '<div class="skala">' + COLORS.map((c) => '<i style="background:' + c + '"></i>').join("") + '</div>' +
-      '<div class="lbl"><span>sedikit (pucat)</span><span>banyak (gelap)</span></div>' +
-      '<div class="sym"><span class="s"><div class="rsicon">' + PLUS + '</div></span>Rumah sakit ber-IGD</div>' +
-      '<div class="sym"><span class="s"><div class="pkmicon"></div></span>Puskesmas</div>' +
-      '<div class="sym"><span class="o"></span>Jangkauan dari RS</div>' +
-      '<div class="sym opt"><span class="s"><div class="rsicon luar">' + PLUS + '</div></span>RS luar kabupaten</div>' +
-      '<div class="sym opt"><span class="s"><div class="klik"></div></span>Lokasi yang dicek</div>';
-    L.DomEvent.disableClickPropagation(d);
-    return d;
-  };
-  leg.addTo(map);
+  $("legend").innerHTML = COLORS.map((c) => '<i style="background:' + c + '"></i>').join("");
 
   // ---------- kontrol ----------
   $("seg").addEventListener("click", (e) => {
@@ -238,7 +219,7 @@
       if (best < 0) throw new Error("tidak ada rute yang ditemukan dari titik ini");
       const tujuan = cands[best];
       const r = await ors("/v2/directions/driving-car/geojson", { coordinates: [from, tujuan.coord] });
-      L.geoJSON(r, { style: { color: "#1d4ed8", weight: 5, opacity: 0.9 } }).addTo(routeLayer);
+      L.geoJSON(r, { style: { color: "#0f766e", weight: 5, opacity: 0.9 } }).addTo(routeLayer);
       const s = r.features[0].properties.summary;
       L.popup().setLatLng(e.latlng).setContent("<b>IGD terdekat: " + esc(tujuan.nama) + "</b><br>" + Math.round(s.duration / 60) + " menit &middot; " + (s.distance / 1000).toFixed(1) + " km (perkiraan, tanpa lalu lintas)").openOn(map);
       setStatus("");
@@ -247,7 +228,6 @@
     }
     state.busy = false;
   });
-
   // ---------- cek lokasi ----------
   const cekLayer = L.layerGroup().addTo(map);
   const covCache = {};
