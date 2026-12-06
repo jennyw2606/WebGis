@@ -5,6 +5,7 @@
   const MENIT = [15, 30, 60];
   const COLORS = ["#e8f1f2", "#bcd8dc", "#8dbcc4", "#55969f", "#2b6b75"];
   const KEY_STORE = "ors_key_webgis_pati", ISO_STORE = "iso_webgis_pati";
+  let renderCek = () => {};
   const state = { menit: 30, luar: false, speed: 30, iso: null, sumber: "radius", tgl: null, key: "", busy: false, routeOn: false };
 
   function sget(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -34,7 +35,11 @@
   const byName = {};
   const kecLayer = L.geoJSON(D.kecamatan, {
     style: { color: "#44606a", weight: 1, fillColor: COLORS[0], fillOpacity: 0.75 },
-    onEachFeature: (f, layer) => { byName[f.properties.kecamatan] = layer; },
+    onEachFeature: (f, layer) => {
+      byName[f.properties.kecamatan] = layer;
+      layer.on("mouseover", () => layer.setStyle({ weight: 2.5, color: "#0b3b40" }));
+      layer.on("mouseout", () => layer.setStyle({ weight: 1, color: "#44606a" }));
+    },
   });
   const isoLayer = L.layerGroup();
   const rsLayer = L.layerGroup(), pkmLayer = L.layerGroup(), luarLayer = L.layerGroup();
@@ -47,7 +52,7 @@
   for (const f of faskes) {
     const ll = [f.coord[1], f.coord[0]];
     if (f.igd) {
-      const m = L.marker(ll, { icon: L.divIcon({ className: "", html: '<div class="rsicon' + (f.luar ? " luar" : "") + '"><svg viewBox="0 0 24 24"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z"/></svg></div>', iconSize: [28, 28], iconAnchor: [14, 14] }) });
+      const m = L.marker(ll, { icon: L.divIcon({ className: "", html: '<div class="rsicon' + (f.luar ? " luar" : "") + '"><svg viewBox="0 0 24 24"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z"/></svg></div>', iconSize: [30, 30], iconAnchor: [15, 15] }) });
       m.bindPopup(popupFaskes(f));
       (f.luar ? luarLayer : rsLayer).addLayer(m);
     } else {
@@ -108,19 +113,35 @@
       tbl.appendChild(tr);
     });
     drawIso();
+    renderCek();
   }
   function drawIso() {
     isoLayer.clearLayers();
     if (!$("lIso").checked) return;
     for (const i of state.iso) {
       if (i.menit !== state.menit || (i.luar && !state.luar)) continue;
-      L.geoJSON(i.geom, { style: { color: "#c2410c", weight: 1, fillColor: "#fb923c", fillOpacity: 0.14 }, interactive: false }).addTo(isoLayer);
+      L.geoJSON(i.geom, { style: { color: "#c2410c", weight: 0.8, fillColor: "#fb923c", fillOpacity: 0.12 }, interactive: false }).addTo(isoLayer);
     }
   }
   function toggle(layer, on) { if (on) layer.addTo(map); else map.removeLayer(layer); }
 
   // legenda
-  $("legend").innerHTML = COLORS.map((c) => '<i style="background:' + c + '"></i>').join("");
+  const leg = L.control({ position: "bottomleft" });
+  leg.onAdd = function () {
+    const d = L.DomUtil.create("div", "peta-leg");
+    const PLUS = '<svg viewBox="0 0 24 24"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z"/></svg>';
+    d.innerHTML = '<b class="t">% luas kecamatan yang terjangkau IGD</b>' +
+      '<div class="skala">' + COLORS.map((c) => '<i style="background:' + c + '"></i>').join("") + '</div>' +
+      '<div class="lbl"><span>sedikit (pucat)</span><span>banyak (gelap)</span></div>' +
+      '<div class="sym"><span class="s"><div class="rsicon">' + PLUS + '</div></span>Rumah sakit ber-IGD</div>' +
+      '<div class="sym"><span class="s"><div class="pkmicon"></div></span>Puskesmas</div>' +
+      '<div class="sym"><span class="o"></span>Jangkauan dari RS</div>' +
+      '<div class="sym opt"><span class="s"><div class="rsicon luar">' + PLUS + '</div></span>RS luar kabupaten</div>' +
+      '<div class="sym opt"><span class="s"><div class="klik"></div></span>Lokasi yang dicek</div>';
+    L.DomEvent.disableClickPropagation(d);
+    return d;
+  };
+  leg.addTo(map);
 
   // ---------- kontrol ----------
   $("seg").addEventListener("click", (e) => {
@@ -206,7 +227,6 @@
     state.busy = true; routeLayer.clearLayers();
     const cands = igdList.filter((f) => state.luar || !f.luar);
     const from = [e.latlng.lng, e.latlng.lat];
-    L.marker(e.latlng, { icon: L.divIcon({ className: "", html: '<div class="klik"></div>', iconSize: [26, 26], iconAnchor: [4, 26] }) }).addTo(routeLayer);
     try {
       setStatus("Mencari IGD terdekat…");
       const m = await ors("/v2/matrix/driving-car", {
@@ -218,7 +238,7 @@
       if (best < 0) throw new Error("tidak ada rute yang ditemukan dari titik ini");
       const tujuan = cands[best];
       const r = await ors("/v2/directions/driving-car/geojson", { coordinates: [from, tujuan.coord] });
-      L.geoJSON(r, { style: { color: "#0f766e", weight: 5, opacity: 0.9 } }).addTo(routeLayer);
+      L.geoJSON(r, { style: { color: "#1d4ed8", weight: 5, opacity: 0.9 } }).addTo(routeLayer);
       const s = r.features[0].properties.summary;
       L.popup().setLatLng(e.latlng).setContent("<b>IGD terdekat: " + esc(tujuan.nama) + "</b><br>" + Math.round(s.duration / 60) + " menit &middot; " + (s.distance / 1000).toFixed(1) + " km (perkiraan, tanpa lalu lintas)").openOn(map);
       setStatus("");
@@ -227,6 +247,107 @@
     }
     state.busy = false;
   });
+
+  // ---------- cek lokasi ----------
+  const cekLayer = L.layerGroup().addTo(map);
+  const covCache = {};
+  function covFor(m) {
+    const k = m + "|" + state.luar + "|" + state.sumber + "|" + state.tgl + "|" + state.speed;
+    if (!covCache[k]) { const o = {}; for (const r of LG.coverage(kecs, state.iso, m, state.luar)) o[r.nama] = r.persen; covCache[k] = o; }
+    return covCache[k];
+  }
+  function jarakKm(la1, lo1, la2, lo2) {
+    const R = 6371, t = (d) => (d * Math.PI) / 180;
+    const a = Math.sin(t(la2 - la1) / 2) ** 2 + Math.cos(t(la1)) * Math.cos(t(la2)) * Math.sin(t(lo2 - lo1) / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(a));
+  }
+  function fmt(n, d) { return n.toFixed(d == null ? 0 : d).replace(".", ","); }
+
+  function hitungCek(lat, lng) {
+    const kec = kecs.find((k) => LG.inGeom(lng, lat, k.geom));
+    const best = {};
+    for (const i of state.iso) {
+      if (i.luar && !state.luar) continue;
+      if (LG.inGeom(lng, lat, i.geom, i.bb) && (best[i.nama] == null || i.menit < best[i.nama])) best[i.nama] = i.menit;
+    }
+    const kelas = Object.keys(best).length ? Math.min.apply(null, Object.values(best)) : null;
+    const rs = kelas == null ? [] : Object.keys(best).filter((n) => best[n] === kelas);
+    let dekat = null, dmin = Infinity;
+    for (const f of igdList) {
+      if (f.luar && !state.luar) continue;
+      const d = jarakKm(lat, lng, f.coord[1], f.coord[0]);
+      if (d < dmin) { dmin = d; dekat = f; }
+    }
+    return { kec, kelas, rs, dekat, dmin };
+  }
+
+  function renderHasil(c) {
+    const box = $("hasilCek");
+    if (!c) { box.innerHTML = ""; return; }
+    const r = hitungCek(c.lat, c.lng);
+    let h = '<div class="hasil box">';
+    h += '<div class="cetak-only"><b>WebGIS Akses IGD Kabupaten Pati</b> &middot; hasil cek lokasi &middot; ' + new Date().toLocaleDateString("id-ID") + '</div>';
+    h += '<div class="note">' + esc(c.label) + "</div>";
+    if (!r.kec) {
+      h += '<h3>Di luar Kabupaten Pati</h3><p class="note">Titik ini berada di luar batas Kabupaten Pati, jadi tidak dihitung.</p>';
+    } else {
+      const kl = r.kelas == null ? "kx" : "k" + r.kelas;
+      h += '<h3>Kecamatan ' + esc(r.kec.nama) + "</h3>";
+      h += '<span class="kelas ' + kl + '">' + (r.kelas == null ? "lebih dari 60 menit" : "dalam " + r.kelas + " menit") + "</span>";
+      h += '<p style="margin:8px 0 4px">' + (r.kelas == null
+        ? "Titik ini belum masuk jangkauan IGD mana pun dalam 60 menit."
+        : "IGD yang menjangkau dalam kelas waktu ini: <b>" + r.rs.slice(0, 3).map(esc).join(", ") + "</b>" + (r.rs.length > 3 ? " dan " + (r.rs.length - 3) + " lainnya" : "") + ".") + "</p>";
+      h += "<table>";
+      for (const m of MENIT) {
+        const p = covFor(m)[r.kec.nama] || 0;
+        h += "<tr><td>Luas kecamatan terjangkau " + m + " menit</td><td class='pct'>" + fmt(p) + "%</td></tr>";
+      }
+      h += "</table>";
+      if (r.dekat) h += '<p class="note" style="margin-top:6px">RS terdekat berdasarkan garis lurus: ' + esc(r.dekat.nama) + " (&plusmn;" + fmt(r.dmin, 1) + " km).</p>";
+    }
+    h += '<p class="note">' + (state.sumber === "ors"
+      ? "Berdasarkan isokron OpenRouteService (jalan OpenStreetMap), tanpa memperhitungkan kemacetan. Hasil adalah kelas waktu, bukan menit tepat."
+      : "Masih memakai perkiraan radius garis lurus, bukan rute jalan.") + "</p>";
+    h += '<button class="act alt nocetak" id="btnCetak">Cetak hasil</button></div>';
+    box.innerHTML = h;
+    const b = $("btnCetak"); if (b) b.onclick = () => window.print();
+  }
+
+  function setCek(lat, lng, label, zoom) {
+    state.cek = { lat, lng, label };
+    cekLayer.clearLayers();
+    L.marker([lat, lng], { icon: L.divIcon({ className: "", html: '<div class="klik"></div>', iconSize: [28, 28], iconAnchor: [4, 28] }) }).addTo(cekLayer);
+    renderHasil(state.cek);
+    if (zoom) map.setView([lat, lng], Math.max(map.getZoom(), 12));
+    const hc = $("hasilCek"); if (hc.scrollIntoView) hc.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+  renderCek = () => { if (state.cek) renderHasil(state.cek); };
+
+  map.on("click", (e) => setCek(e.latlng.lat, e.latlng.lng, "Titik di peta (" + fmt(e.latlng.lat, 4) + ", " + fmt(e.latlng.lng, 4) + ")", false));
+
+  async function cari() {
+    const q = $("q").value.trim(), list = $("hasilPilih");
+    if (!q) return;
+    list.innerHTML = '<li class="note">Mencari…</li>';
+    try {
+      const u = "https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=id&accept-language=id&bounded=1&viewbox=110.6,-6.3,111.3,-7.05&q=" + encodeURIComponent(q);
+      const res = await fetch(u, { headers: { Accept: "application/json" } });
+      if (!res.ok) throw new Error(res.status);
+      const rows = await res.json();
+      if (!rows.length) { list.innerHTML = '<li class="note">Tidak ditemukan. Coba nama desa atau kecamatan, atau klik langsung di peta.</li>'; return; }
+      list.innerHTML = "";
+      rows.forEach((r) => {
+        const li = document.createElement("li"); li.textContent = r.display_name;
+        li.onclick = () => { list.innerHTML = ""; setCek(+r.lat, +r.lon, r.display_name, true); };
+        list.appendChild(li);
+      });
+      if (rows.length === 1) list.firstChild.click();
+    } catch (err) {
+      list.innerHTML = '<li class="note">Pencarian gagal (' + esc(err.message) + '). Coba lagi atau klik langsung di peta.</li>';
+    }
+  }
+  $("btnCari").onclick = cari;
+  $("q").addEventListener("keydown", (e) => { if (e.key === "Enter") cari(); });
 
   loadIso();
   refresh();
